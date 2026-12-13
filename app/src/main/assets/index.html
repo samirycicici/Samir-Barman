@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="bn"><head><meta charset="utf-8"><title>গজলডোবা অ্যাডমিন</title>
+<meta name="claude:search" content="Admin tool for the Gajoldoba picnic ticket app, in Bengali. Paste a student’s WhatsApp request to see their photo, name, roll, phone, UTR and amount, approve with a code, search students by UTR or name, and scan ticket QR codes at the gate to check the real student.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsQR/1.4.0/jsQR.min.js"></script>
+<style>
+:root{--bg:#f2f5fb;--card:#fff;--tx:#141a26;--mu:#5d6a80;--ac:#4f46e5;--ok:#16a34a;--bad:#dc2626;--wa:#25d366;--bd:#dfe4ee;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f131b;--card:#181e2a;--tx:#eef1f7;--mu:#9aa5ba;--bd:#2a3244;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0f131b;--card:#181e2a;--tx:#eef1f7;--mu:#9aa5ba;--bd:#2a3244;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,"Noto Sans Bengali",sans-serif}
+main{max-width:520px;margin:0 auto;padding:12px}
+h1{font-size:20px;margin:4px 0 10px}
+nav{display:flex;gap:6px;margin-bottom:12px}
+nav button{flex:1;padding:10px 4px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:12px;font:inherit;font-size:14px;transition:.2s}
+nav button.on{background:var(--ac);color:#fff;border-color:var(--ac);transform:translateY(-2px)}
+.pg{display:none}.pg.on{display:block;animation:in .35s ease}@keyframes in{from{opacity:0;transform:translateY(14px)}}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+input,textarea{width:100%;padding:11px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font:inherit}
+textarea{min-height:90px}
+.btn{display:block;width:100%;padding:13px;border:0;border-radius:12px;background:var(--ac);color:#fff;font:inherit;font-weight:700;margin-top:10px;text-align:center;text-decoration:none;transition:transform .1s}
+.btn:active{transform:scale(.96)}.btn.wa{background:var(--wa);color:#06361a}.btn.alt{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.note{font-size:13px;color:var(--mu)}.warn{color:var(--bad);font-size:14px}
+.st{display:flex;gap:12px;animation:pop .35s}@keyframes pop{from{transform:scale(.92);opacity:0}}
+.st img,.st .ph{width:92px;height:92px;border-radius:14px;object-fit:cover;background:var(--bd);flex:none;border:3px solid var(--ac)}
+.st b{font-size:17px}.st div{min-width:0;overflow-wrap:anywhere;font-size:14px}
+.tag{display:inline-block;font-size:12px;padding:2px 10px;border-radius:99px;color:#fff;margin:2px 4px 2px 0}
+.code{font:800 34px/1 monospace;letter-spacing:6px;text-align:center;color:var(--ok);padding:12px 0;animation:pop .5s}
+.res{border-radius:14px;padding:12px;margin-bottom:10px;text-align:center;color:#fff;animation:pop .4s}
+.res.ok{background:var(--ok)}.res.bad{background:var(--bad)}.res.mid{background:#d97706}.res b{font-size:20px}
+video{width:100%;border-radius:12px;background:#000}.hide{display:none}
+</style></head><body><main>
+<h1>🛡️ গজলডোবা অ্যাডমিন</h1>
+<nav><button id="n0" class="on">আবেদন</button><button id="n1">গেট স্ক্যান</button><button id="n2">খুঁজুন</button></nav>
+
+<section class="pg on" id="p0">
+ <div class="card">
+  <div class="note">ছাত্রের WhatsApp বার্তা কপি করে এখানে পেস্ট করুন। নাম, ছবি, রোল, ফোন, UTR আর টাকা নিজে থেকে এসে যাবে।</div>
+  <textarea id="msg" placeholder="এখানে পেস্ট করুন..." style="margin-top:8px"></textarea>
+  <div class="warn" id="e0"></div>
+ </div>
+ <div id="c0"></div>
+ <div class="note" id="pn"></div><div id="pl"></div>
+</section>
+
+<section class="pg" id="p1">
+ <div class="card">
+  <video id="vid" class="hide" playsinline muted></video>
+  <button class="btn" id="cam">📷 ক্যামেরায় টিকিট স্ক্যান</button>
+  <input id="qt" autocomplete="off" placeholder="অথবা QR-এর লেখা (GZ-...) বসান" style="margin-top:10px">
+  <button class="btn alt" id="ck">যাচাই করুন</button>
+ </div>
+ <div id="rs"></div>
+</section>
+
+<section class="pg" id="p2">
+ <div class="card"><input id="q" placeholder="UTR, নাম, রোল বা ফোন লিখে খুঁজুন"><div class="note" id="st0" style="margin-top:6px"></div></div>
+ <div id="ls"></div>
+ <div class="card"><button class="btn alt" id="bk">ব্যাকআপ কপি (সব তথ্য)</button><textarea id="rb" placeholder="ব্যাকআপ ফেরাতে এখানে পেস্ট করুন" style="margin-top:10px"></textarea><button class="btn alt" id="rbb">ব্যাকআপ ফেরান</button><div class="note" id="bn"></div></div>
+</section>
+</main>
+<script>
+const SECRET="GAJOL-2026-CHANGE-ME"; // ছাত্রের অ্যাপের SECRET-এর সঙ্গে হুবহু মিলতে হবে
+function hh(s){let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return 4294967296*(2097151&b)+(a>>>0)}
+const b36=n=>n.toString(36).toUpperCase().padStart(6,"0").slice(0,6);
+const sig=id=>b36(hh(id+SECRET)),pid=p=>b36(hh("P"+p));
+const $=s=>document.querySelector(s);
+let L=[];try{L=JSON.parse(localStorage.getItem("gzadm2")||"[]")}catch(e){}
+const sv=()=>{try{localStorage.setItem("gzadm2",JSON.stringify(L))}catch(e){}};
+let AC;function snd(f,d=.12){try{AC=AC||new AudioContext();const o=AC.createOscillator(),g=AC.createGain();o.type="triangle";o.frequency.value=f;g.gain.value=.12;o.connect(g);g.connect(AC.destination);o.start();g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+d);o.stop(AC.currentTime+d)}catch(e){}}
+const good=()=>{snd(660);setTimeout(()=>snd(880,.2),120)},badS=()=>{snd(160,.3);try{navigator.vibrate&&navigator.vibrate([200,80,200])}catch(e){}};
+function mk(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function tab(i){[0,1,2].forEach(k=>{$("#p"+k).classList.toggle("on",k===i);$("#n"+k).classList.toggle("on",k===i)});if(i!==1)stop();if(i===0)pend();if(i===2)find()}
+[0,1,2].forEach(i=>$("#n"+i).onclick=()=>tab(i));
+const okImg=f=>typeof f==="string"&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(f);
+function dec(t){const m=/GZ1:([A-Za-z0-9+\/=]+)/.exec(t);if(!m)return null;try{const o=JSON.parse(decodeURIComponent(escape(atob(m[1]))));return o&&/^[A-Z0-9]{6}$/.test(o.i)&&/^\d{12}$/.test(o.u)&&/^\d{10}$/.test(o.p)?o:null}catch(e){return null}}
+function warns(r){const w=[];
+ if(pid(r.p)!==r.id)w.push("⚠ রিকোয়েস্ট নম্বর ফোনের সঙ্গে মেলে না (ভুয়া বার্তা হতে পারে)।");
+ if(L.some(x=>x.p===r.p&&x.id!==r.id))w.push("⚠ এই ফোন নম্বরে আরেকটা আবেদন আছে।");
+ if(L.some(x=>x.u===r.u&&x.id!==r.id))w.push("⚠ এই UTR অন্য আবেদনে আছে।");return w}
+function card(r){const c=mk("div","card"),row=mk("div","st"),im=mk(okImg(r.f)?"img":"div",okImg(r.f)?"":"ph");if(okImg(r.f))im.src=r.f;
+ const d=mk("div");d.append(mk("b","",r.n));
+ ["রোল: "+r.r+" · সেকশন: "+(r.s||"-"),"ফোন: "+r.p,"UTR: "+r.u,"টাকা: ₹"+r.a].forEach(x=>d.append(mk("div","",x)));
+ const t=mk("span","tag",r.used?"ঢুকেছে":r.st==="approved"?"অনুমোদিত":"অপেক্ষায়");t.style.background=r.used?"var(--mu)":r.st==="approved"?"var(--ok)":"#d97706";d.append(t);
+ row.append(im,d);c.append(row);
+ const w=warns(r);w.forEach(x=>c.append(mk("div","warn",x)));
+ if(r.st==="approved"){c.append(mk("div","code",sig(r.id)));const a=mk("a","btn wa","💬 WhatsApp-এ কোড পাঠান");a.target="_blank";a.rel="noopener";a.href="https://wa.me/91"+r.p+"?text="+encodeURIComponent("আপনার গজলডোবা পিকনিকের পেমেন্ট যাচাই হয়েছে ✅\nঅ্যাপ্রুভাল কোড: "+sig(r.id)+"\n(রিকোয়েস্ট: "+r.id+")");c.append(a)}
+ else{const b=mk("button","btn","✔ টাকা মিলেছে, অনুমোদন দিন");b.onclick=()=>{if(w.length&&!confirm("সতর্কতা আছে। তবু অনুমোদন দেবেন?"))return;r.st="approved";r.at=Date.now();sv();good();refresh()};c.append(b)}
+ return c}
+function refresh(){pend();find();const o=$("#c0").dataset.id;if(o){const r=L.find(x=>x.id===o);$("#c0").textContent="";if(r)$("#c0").append(card(r))}}
+$("#msg").oninput=()=>{const t=$("#msg").value;if(!t.trim())return;const o=dec(t),b=$("#c0");b.textContent="";
+ if(!o){$("#e0").textContent="বার্তায় ছাত্রের তথ্য-কোড (GZ1:...) পাওয়া যায়নি। পুরো বার্তাটা কপি করেছেন?";return}
+ $("#e0").textContent="";let r=L.find(x=>x.id===o.i);
+ if(!r){r={id:o.i,n:String(o.n||"").slice(0,60),r:String(o.r||"").slice(0,20),s:String(o.s||"").slice(0,30),p:o.p,u:o.u,a:Number(o.a)||500,f:okImg(o.f)?o.f:"",st:"pending",t:Date.now()};L.push(r);sv()}
+ else if(r.st!=="approved"&&r.u!==o.u){r.u=o.u;sv()}
+ b.dataset.id=r.id;b.append(card(r));good();$("#msg").value=""};
+function pend(){const p=L.filter(x=>x.st!=="approved"),b=$("#pl");b.textContent="";$("#pn").textContent=p.length?"অপেক্ষায় আছে: "+p.length+"টি":"";p.slice().reverse().forEach(r=>b.append(card(r)))}
+function find(){const q=$("#q").value.trim().toLowerCase(),b=$("#ls");b.textContent="";
+ $("#st0").textContent="মোট: "+L.length+" · অনুমোদিত: "+L.filter(x=>x.st==="approved").length+" · ঢুকেছে: "+L.filter(x=>x.used).length;
+ L.filter(x=>!q||(x.n+" "+x.r+" "+x.p+" "+x.u+" "+x.id).toLowerCase().includes(q)).slice().reverse().slice(0,40).forEach(r=>b.append(card(r)))}
+$("#q").oninput=find;
+function show(cls,title,r,lines){const b=$("#rs");b.textContent="";const d=mk("div","res "+cls);d.append(mk("b","",title));(lines||[]).forEach(x=>d.append(mk("div","",x)));b.append(d);if(r)b.append(card(r));cls==="ok"?good():badS()}
+function check(raw){
+ const m=/^GZ-([A-Z0-9]{6})\.([A-Z0-9]{6})$/.exec((raw||"").trim().toUpperCase());
+ if(!m||sig(m[1])!==m[2]){show("bad","✖ ভুয়া টিকিট",null,["QR আসল নয়। ঢুকতে দেবেন না।"]);return}
+ const r=L.find(x=>x.id===m[1]);
+ if(!r){show("mid","⚠ কোড আসল, কিন্তু এই ফোনের তালিকায় নেই",null,["ছাত্রের আইডি কার্ড দেখে নিন।"]);return}
+ if(r.used){show("bad","✖ আগেই ঢুকেছে",r,["সময়: "+new Date(r.used).toLocaleTimeString("bn-IN")]);return}
+ r.used=Date.now();sv();show("ok","✔ বৈধ, ঢুকতে দিন",r,["ছবি আর আইডি কার্ড মিলিয়ে নিন"])}
+$("#ck").onclick=()=>check($("#qt").value);
+let stream=null;function stop(){if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}$("#vid").classList.add("hide")}
+$("#cam").onclick=async()=>{
+ try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}})}catch(e){show("bad","ক্যামেরা চালু হয়নি",null,["Chrome ব্রাউজারে খুলুন, অথবা লেখা বসিয়ে যাচাই করুন।"]);return}
+ const v=$("#vid");v.srcObject=stream;v.classList.remove("hide");await v.play();
+ const c=document.createElement("canvas"),g=c.getContext("2d",{willReadFrequently:true});
+ const tick=()=>{if(!stream)return;if(v.videoWidth){c.width=v.videoWidth;c.height=v.videoHeight;g.drawImage(v,0,0);const q=jsQR(g.getImageData(0,0,c.width,c.height).data,c.width,c.height);if(q&&q.data){stop();check(q.data);return}}requestAnimationFrame(tick)};tick()};
+$("#bk").onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(L));$("#bn").textContent="কপি হয়েছে ✔ নোট বা WhatsApp-এ রেখে দিন।"}catch(e){$("#bn").textContent="কপি করা যায়নি।"}};
+$("#rbb").onclick=()=>{try{const a=JSON.parse($("#rb").value);if(!Array.isArray(a))throw 0;let n=0;a.forEach(r=>{if(r&&/^[A-Z0-9]{6}$/.test(r.id)&&!L.some(x=>x.id===r.id)){L.push(r);n++}});sv();find();$("#bn").textContent=n+"টি ফেরানো হয়েছে।"}catch(e){$("#bn").textContent="ব্যাকআপ পড়া যায়নি।"}};
+pend();
+</script></body></html>

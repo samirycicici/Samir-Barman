@@ -1,0 +1,6 @@
+{
+  "name": "গজলডোবা অ্যাডমিন",
+  "description": "গজলডোবা পিকনিক টিকিট ও গেট স্ক্যান অ্যাডমিন অ্যাপ",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
